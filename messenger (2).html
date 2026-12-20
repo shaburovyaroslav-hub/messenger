@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мессенджер</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f2f4f6;--pane:#fff;--ink:#16222c;--mute:#6b7a86;--line:#dde3e8;--acc:#0e8f7e;--accink:#fff;--mine:#d6f1ec;--theirs:#eef1f4;--star:#c98a00;--nft:#1d8ff0}
+:root[data-theme=dark]{--bg:#0d161d;--pane:#13202a;--ink:#e6edf2;--mute:#8497a5;--line:#223442;--acc:#2cc4ae;--accink:#06231f;--mine:#16443d;--theirs:#1b2d3a;--star:#f0b429;--nft:#4db2ff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{position:relative;display:grid;grid-template-columns:340px 1fr;height:100%;max-width:1200px;margin:0 auto;background:var(--pane)}
+.side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.top b{font-size:18px;flex:1}
+.stars{color:var(--star);font-weight:600}
+.icon{width:34px;height:34px;border-radius:50%}
+.icon:hover{background:var(--bg)}
+.top input{flex:1;padding:9px 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;min-width:0}
+.mi{display:flex;gap:16px;align-items:center;width:100%;padding:12px 18px;text-align:left}
+.mi:hover{background:var(--bg)}
+.mi span:first-child{width:24px;text-align:center;font-size:18px}
+.mi em{margin-left:auto;font-style:normal;color:var(--star);font-weight:600}
+.sw{margin-left:auto;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw.on{background:var(--acc)}
+.sw.on::after{transform:translateX(16px)}
+.dsep{height:1px;background:var(--line);margin:6px 0}
+.dfoot{margin-top:auto;padding:14px 18px;color:var(--mute);font-size:12px}
+.list{overflow:auto;flex:1;min-height:0}
+.row{display:flex;gap:12px;padding:11px 14px;width:100%;text-align:left;align-items:center}
+.row:hover,.row.on{background:var(--bg)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.row .t{flex:1;min-width:0}
+.row .t div:first-child{font-weight:600}
+.row .t div+div{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.head .back{display:none}
+.head small{display:block;color:var(--mute);font-size:12px}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.m{max-width:min(75%,520px);padding:7px 11px;border-radius:var(--r,14px);background:var(--theirs);align-self:flex-start;word-wrap:break-word}
+.m.me{background:var(--mine);align-self:flex-end}
+.m .rp{border-left:3px solid var(--acc);padding-left:8px;margin-bottom:4px;font-size:13px;color:var(--mute)}
+.m .meta{font-size:11px;color:var(--mute);text-align:right;margin-left:12px}
+.m.gift{text-align:center;background:var(--pane);border:1px solid var(--line)}
+.m.gift .big{font-size:40px;line-height:1.2}
+.compose{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:center}
+.compose input{flex:1;min-width:0;padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.send{flex:none;background:var(--acc);color:var(--accink);padding:9px 16px;border-radius:20px;font-weight:600}
+.replying{padding:6px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);display:flex;justify-content:space-between}
+.empty{margin:auto;color:var(--mute);text-align:center;padding:20px}
+.pane{padding:16px;overflow:auto}
+.pane h3{margin:0 0 10px}
+.big-n{font-size:34px;font-weight:700;color:var(--star)}
+.tx{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pos{color:var(--acc)}.neg{color:#d0453a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.card .e{font-size:38px}
+.card small{display:block;color:var(--mute)}
+.btn{margin-top:8px;padding:6px 12px;border-radius:16px;background:var(--acc);color:var(--accink);font-size:13px;font-weight:600}
+.btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.field{display:block;margin:10px 0}
+.field input{display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;z-index:9}
+.modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:5}
+.modal>div{background:var(--pane);border-radius:14px;padding:16px;width:min(420px,92vw);max-height:80vh;overflow:auto}
+@media(max-width:720px){
+ .app{grid-template-columns:1fr}
+ .main{display:none}
+ .app.open .side{display:none}
+ .app.open .main{display:flex}
+ .head .back{display:block}
+}
+@media(prefers-reduced-motion:no-preference){.m{animation:in .15s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+.grp{background:var(--bg);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.grp .mi:hover{background:var(--line)}
+.mi small{margin-left:auto;color:var(--mute)}
+.info{padding:10px 18px;border-bottom:1px solid var(--line)}
+.info:last-child{border:0}
+.info small{display:block;color:var(--acc);font-size:12px}
+.hero{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;background:var(--bg);border-radius:12px;margin-bottom:14px}
+.hero b{font-size:17px}.hero div div{color:var(--mute);font-size:13px}
+.me-av{text-align:center;padding:10px 0 18px}
+.me-av .av{width:96px;height:96px;font-size:40px;margin:0 auto 10px}
+.me-av b{font-size:20px}
+.list{padding-bottom:84px}
+.pane{padding-bottom:96px}
+.pane.set{background:var(--bg);padding-top:0}
+.set .grp{background:var(--pane)}
+.set .grp .mi:hover{background:var(--bg)}
+.nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;padding:14px 0 12px;position:sticky;top:0;background:var(--bg);z-index:2}
+.nav b{font-size:18px}
+.ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:20px;font-style:normal;flex:none;color:#fff}
+.mi.tl{padding:11px 16px}
+.t2{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.t2 b{font-weight:500;font-size:16px}
+.sb{color:var(--mute);font-size:13px}
+.lbl{font-weight:400}
+.cap{margin:16px 6px 6px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.hint{color:var(--mute);font-size:13px;margin:6px 6px 12px}
+.walls{display:flex;gap:10px;padding:12px 16px;flex-wrap:wrap}
+.sw2{width:42px;height:42px;border-radius:50%;border:2px solid var(--line)}
+.sw2.on{border-color:var(--acc)}
+.rng{padding:12px 16px}
+.rng input{width:100%;margin-top:6px}
+.tabbar{position:absolute;left:10px;bottom:10px;width:320px;display:flex;background:var(--pane);border:1px solid var(--line);border-radius:30px;padding:5px;box-shadow:0 4px 18px #0003;z-index:3}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;padding:5px 2px;border-radius:24px;color:var(--mute)}
+.tabbar button.on{background:var(--bg);color:var(--acc);font-weight:600}
+.tabbar span{font-size:20px;line-height:1.3;position:relative}
+.tabbar sup{position:absolute;top:-2px;right:-12px;background:#e5483c;color:#fff;border-radius:8px;padding:0 5px;font-size:10px;font-weight:700;line-height:15px}
+.mini{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-style:normal}
+.chips{display:none;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.chips button{padding:4px 12px;border-radius:14px;background:var(--bg);color:var(--mute);font-size:13px}
+.chips button.on{background:var(--acc);color:var(--accink)}
+.bd{background:var(--acc);color:var(--accink);border-radius:10px;min-width:20px;padding:0 6px;text-align:center;font-size:12px;font-weight:700}
+.noanim *{animation:none!important;transition:none!important}
+@media(max-width:720px){.tabbar{left:10px;right:10px;width:auto}.app.inchat .tabbar{display:none}}
+.wheel{position:relative;width:min(300px,78vw);margin:14px auto 8px}
+.wheel svg{display:block;width:100%}
+.pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--ink);z-index:2}
+.rar{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:9px;color:#fff;margin-left:6px;vertical-align:middle}
+.btn:disabled{opacity:.5;cursor:default}
+.nftg{position:relative;border-radius:12px;padding:12px 0;color:#fff;overflow:hidden}
+.nftg i{position:absolute;opacity:.3;font-style:normal;font-size:16px}
+.nftg .e,.m.gift .e{font-size:40px;line-height:1.2}
+.attr{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:2px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gc{position:relative;overflow:hidden;background:var(--bg);border-radius:14px;padding:14px 4px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.gc .e{font-size:44px;line-height:1.1}
+.gn{color:var(--mute);font-size:12px}
+.pill{background:#c98a0022;color:var(--star);font-weight:700;border-radius:14px;padding:3px 12px;font-size:14px}
+.rib{position:absolute;top:9px;right:-28px;transform:rotate(45deg);background:#3cb45a;color:#fff;font-size:10px;font-weight:700;padding:1px 30px}
+.pf-top{position:relative;padding:34px 16px 18px;text-align:center;color:#fff;overflow:hidden}
+.pf-top i{position:absolute;opacity:.22;font-style:normal;font-size:22px}
+.pf-av{position:relative;width:104px;margin:0 auto 10px}
+.pf-av .av{width:104px;height:104px;font-size:44px;border:3px solid #ffffff66}
+.pf-name{font-size:22px;font-weight:700;text-shadow:0 1px 3px #0004}
+.stat{margin-left:6px;font-size:.85em}
+.pf-st{opacity:.9;font-size:14px}
+.pf-act{display:flex;gap:8px;padding:12px 14px}
+.pf-act button{flex:1;background:var(--bg);border-radius:12px;padding:10px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pf-act span{font-size:20px}
+.r2{display:block;width:100%;text-align:left;padding:10px 16px}
+.r2 b{display:block;font-weight:400;font-size:16px}
+.r2 small{color:var(--mute);font-size:13px}
+.pf-sec{padding:0 14px}
+.main>.pane{flex:1;min-height:0;width:100%;max-width:720px;margin:0 auto}
+.nftu{color:var(--nft);font-weight:600}
+.orb{position:absolute;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:30px}
+.auth{position:fixed;inset:0;background:var(--bg);z-index:30;display:grid;place-items:center;padding:20px;overflow:auto}
+.auth[hidden]{display:none}
+.auth>div{width:min(380px,100%);background:var(--pane);border-radius:16px;padding:22px;box-shadow:0 4px 24px #0002}
+.m.sys{align-self:center;background:none;color:var(--mute);font-size:13px;text-align:center;max-width:90%}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}[data-pf]{cursor:pointer}.online{color:var(--acc)!important}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <aside class="side">
+  <div class="top"><button class="icon" id="ng" aria-label="Новая группа" style="font-size:22px">＋</button><input id="q" type="search" placeholder="Поиск по нику или @юзернейму" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+ </aside>
+ <section class="main" id="main"></section>
+ <nav class="tabbar" id="tabbar" aria-label="Разделы"></nav>
+</div>
+<div class="auth" id="auth" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='messenger-v1';
+const GIFTS=[{id:'heart',e:'💝',n:'Сердце',p:15},{id:'bear',e:'🧸',n:'Мишка',p:15},{id:'rose',e:'🌹',n:'Роза',p:25},{id:'box',e:'🎁',n:'Подарок',p:25},{id:'cake',e:'🎂',n:'Торт',p:50},{id:'bouq',e:'💐',n:'Букет',p:50},{id:'rocket',e:'🚀',n:'Ракета',p:50},{id:'champ',e:'🍾',n:'Шампанское',p:50},{id:'cup',e:'🏆',n:'Кубок',p:100},{id:'ring',e:'💍',n:'Кольцо',p:100},{id:'gem',e:'💎',n:'Бриллиант',p:100},
+{id:'tree',e:'🎄',n:'Ёлка',p:100,supply:5000},
+{id:'cone',e:'🍦',n:'Рожок',p:351,nft:1},{id:'dog',e:'🐕',n:'Пёс в кепке',p:391,nft:1},{id:'lady',e:'🗽',n:'Зелёная леди',p:376,nft:1},{id:'noodle',e:'🍜',n:'Лапша',p:351,nft:1},{id:'mask',e:'🎭',n:'Маска',p:501,nft:1},{id:'lolly',e:'🍭',n:'Леденец',p:351,nft:1},{id:'cupc',e:'🧁',n:'Капкейк',p:351,nft:1},{id:'flam',e:'🦩',n:'Фламинго',p:351,nft:1},{id:'sock',e:'🧦',n:'Носок',p:351,nft:1},{id:'lamp',e:'🏮',n:'Фонарь',p:376,nft:1},{id:'pack',e:'🎒',n:'Рюкзак',p:351,nft:1},{id:'snow',e:'⛄',n:'Снеговик',p:351,nft:1},{id:'ice',e:'🍨',n:'Пломбир',p:401,nft:1}];
+const COLORS=['#0e8f7e','#5b6cc9','#c2603c','#8a5aa8','#4f8a3a'];
+const REPLIES=['Понял, спасибо!','Давай обсудим вечером','Ок 👍','Интересно, расскажи подробнее','Сейчас посмотрю','Ха, хорошо сказано'];
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{
+ user:{name:'Вы',username:'you',stars:0},tx:[],keys:{},gifts:[],minted:{},theme:'light',
+ chats:[{id:3,name:'Избранное',msgs:[],read:0}],
+ settings:{exchangeRate:0.7}};
+let tab='chats',cur=null,replyTo=null;
+S.settings.premiumPrice=S.settings.premiumPrice||1000;
+const rndNum=()=>{let d='';for(let k=0;k<8;k++)d+=Math.floor(Math.random()*10);return '+888 '+d.slice(0,4)+' '+d.slice(4)};
+S.settings.nftPrice=S.settings.nftPrice||500;S.nft=S.nft||[];S.nftMinted=S.nftMinted||0;S.numOpts=S.numOpts||null;
+if(!/^\+888 \d{4} \d{4}$/.test(S.user.phone||''))S.user.phone=rndNum();
+delete S.market;delete S.myNums;
+if(S.user.pin&&!S.user.pins){const g=S.gifts.find(x=>x.up&&x.e==S.user.pin.e&&x.up.num==S.user.pin.up.num);S.user.pins=g?[{k:giftKey(g),e:g.e,up:g.up}]:[]}
+delete S.user.pin;S.user.pins=S.user.pins||[];
+if(!S.cleaned){S.chats=S.chats.filter(c=>c.id==3);S.cleaned=1}
+if(!S.chats.some(c=>c.id==3))S.chats.push({id:3,name:'Избранное',msgs:[],read:0});
+const UC={};
+const fold=v=>String(v).toLowerCase().replace(/ё/g,'е');
+const normQ=q=>fold(String(q).trim()).replace(/^@/,'');
+const AUTH=JSON.parse(localStorage.getItem('messenger-auth')||'null');
+if(AUTH){if(S.account&&String(S.user.username).toLowerCase()!=AUTH.u.toLowerCase()){localStorage.removeItem(KEY);location.reload();throw new Error('reset')}
+ if(!S.account){S.user.name=AUTH.name;S.user.username=AUTH.u;S.account=true}}
+const myU=()=>String(S.user.username||'').toLowerCase();
+async function api(p,b){const h={'Content-Type':'application/json'};if(AUTH&&AUTH.token)h.Authorization='Bearer '+AUTH.token;
+ try{const r=await fetch(p,{method:b?'POST':'GET',headers:h,body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));
+  if(r.status==401&&AUTH&&AUTH.token){localStorage.removeItem('messenger-auth');location.reload();return {ok:false,error:'Сессия истекла'}}
+  return Object.assign({},j,{ok:r.ok})}
+ catch(e){return {ok:false,error:location.protocol=='file:'?'Откройте мессенджер через сервер: node server.js, затем http://localhost:3000':'Нет связи с сервером'}}}
+const userRows=h=>h.map(d=>{UC[d.u.toLowerCase()]=d.name;return `<button class="row" data-u="${esc(d.u)}">${av(d.name,d.u.length,d.a,d.u)}<div class="t"><div>${esc(d.name)}${d.u.toLowerCase()==myU()?' (это вы)':''}</div><div>@${esc(d.u)}</div></div></button>`}).join('');
+let GH={q:'',hits:null},ghT=0;
+function ghSearch(raw){const q=normQ(raw);clearTimeout(ghT);if(!q){GH={q:'',hits:null};return}
+ if(GH.q==q&&GH.hits)return;GH={q,hits:null};
+ ghT=setTimeout(async()=>{const r=await api('/api/search?q='+encodeURIComponent(q));if(GH.q!=q)return;GH.hits=r.ok?r.users:[];GH.err=r.ok?'':r.error;list()},250)}
+const globalHits=q=>{const n=normQ(q);if(!n)return'';
+ return `<div class="cap" style="padding:0 14px">Глобальный поиск</div>`+(GH.q!=n||!GH.hits?'<p class="hint" style="padding:0 14px">Поиск…</p>':GH.hits.length?userRows(GH.hits):`<p class="hint" style="padding:0 14px">${esc(GH.err||'Пользователь не найден.')}</p>`)};
+function ensureChat(u,name){if(String(u).toLowerCase()==myU())return S.chats.find(x=>x.id==3);
+ let c=S.chats.find(x=>x.u&&x.u.toLowerCase()==String(u).toLowerCase());
+ if(!c){c={id:Math.max(...S.chats.map(x=>x.id))+1,name:name||UC[String(u).toLowerCase()]||u,u:String(u),msgs:[],read:0};S.chats.unshift(c);save()}
+ return c}
+function openUser(u){const c=ensureChat(u);if(!c)return;cur=c.id;tab='chats';replyTo=null;$('#q').value='';render()}
+
+const uname=v=>nftOf(v)?`<span class="nftu">@${esc(v)}</span>`:'@'+esc(v);
+const nftOf=v=>S.nft.find(x=>x.v.toLowerCase()==String(v).toLowerCase());
+const DEF={notif:true,sound:true,preview:true,receipts:true,seen:'all',size:15,wall:0,round:14,anim:true,enterSend:true,h12:false,
+ pPhone:'contacts',pPhoto:'all',pBio:'all',pGifts:'all',pFwd:'all',pCalls:'all',pInv:'all',pin:'',twofa:false,
+ nPriv:true,nGroup:true,tone:0,badge:true,vib:true,dMobile:true,dWifi:true,dRoam:false,saver:false,folders:false,power:20,powerAnim:true,selfDel:6};
+S.prefs=Object.assign({},DEF,S.prefs);
+let path=[],editing=false,folder='all';
+const isGroup=c=>c.group;
+const applyUI=()=>{const p=S.prefs,b=document.body;b.style.fontSize=p.size+'px';document.documentElement.style.setProperty('--r',p.round+'px');b.classList.toggle('noanim',!p.anim);
+ if(p.powerAnim&&p.power>0&&navigator.getBattery)navigator.getBattery().then(x=>{if(x.level*100<=p.power)b.classList.add('noanim')}).catch(()=>{})};
+const isAdmin=()=>!!S.user.admin;
+const isPrem=()=>(S.user.premiumUntil||0)>Date.now();
+const disc=p=>isPrem()?Math.ceil(p*.9):p;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Не удалось сохранить: не хватает места');return false}};
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)};
+// звёзды: баланс не уходит в минус, повтор ключа игнорируется
+function tx(amount,reason,key){
+ if(S.keys[key])return false;
+ if(S.user.stars+amount<0){toast('Не хватает звёзд');return false}
+ S.user.stars+=amount;S.keys[key]=1;S.tx.unshift({amount,reason,t:Date.now()});save();return true}
+tx(100000,'Бонус за регистрацию','signup_bonus');
+document.documentElement.dataset.theme=S.theme;
+const hm=t=>new Date(t).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit',hour12:!!S.prefs.h12});
+const av=(n,i,a,u,nopf)=>`<div class="av" ${u&&!nopf?`data-pf="${esc(u)}"`:''} style="background:${COLORS[i%5]}">${a&&u?`<img src="/api/avatar/${encodeURIComponent(u)}?v=${a}" alt="">`:esc(n[0])}</div>`;
+const phone=()=>S.user.phone||'Нет номера';
+function render(){if(tab=='admin'&&!isAdmin()){tab='chats';cur=null}applyUI();
+ if(cur!==null&&tab=='chats'){const c0=S.chats.find(x=>x.id==cur);if(c0)c0.unread=0}
+ tabbar();chips();
+ $('#app').classList.toggle('open',cur!==null||tab!='chats');
+ $('#app').classList.toggle('inchat',cur!==null&&tab=='chats');
+ list();
+ if(tab=='chats'){chat()}else{$('#main').innerHTML=`<div class="pane" id="pane"></div>`;
+  ({stars,gifts,profile,contacts,newgroup,settings,market,premium,admin})[tab]()}}
+function tabbar(){const n=S.chats.reduce((a,c)=>a+(c.unread||0),0);
+ const T=[['chats','💬','Чаты'],['contacts','👥','Контакты'],['settings','⚙️','Настройки'],['profile','','Профиль']];
+ if(isAdmin())T.splice(3,0,['admin','🛠','Админ']);
+ $('#tabbar').innerHTML=T.map(([k,ic,l])=>`<button data-tb="${k}" class="${tab==k?'on':''}"><span>${ic||`<i class="mini" style="background:${COLORS[0]}">${esc(S.user.name[0]||'Я')}</i>`}${k=='chats'&&n&&S.prefs.badge?`<sup>${n}</sup>`:''}</span>${l}</button>`).join('')}
+function chips(){const el=$('#chips');el.style.display=S.prefs.folders?'flex':'none';
+ el.innerHTML=[['all','Все'],['priv','Личные'],['group','Группы']].map(([k,l])=>`<button data-f="${k}" class="${folder==k?'on':''}">${l}</button>`).join('')}
+function list(){const q=($('#q').value||'').toLowerCase();$('#list').innerHTML=S.chats.map((c,i)=>({c,i})).filter(({c})=>fold(c.name).includes(fold(q))&&(!S.prefs.folders||folder=='all'||(folder=='group')==isGroup(c))).map(({c,i})=>{const l=c.msgs[c.msgs.length-1];
+ return `<button class="row ${cur==c.id?'on':''}" data-c="${c.id}">${av(c.name,i,c.a,c.u)}<div class="t"><div>${esc(c.name)}</div><div>${l?esc(l.gift?l.gift.e+' Подарок':l.text):'Нет сообщений'}</div></div>${c.unread&&S.prefs.badge?`<span class="bd">${c.unread}</span>`:''}</button>`}).join('')+globalHits(q);
+ $('#list').onclick=e=>{const b=e.target.closest('[data-c],[data-u]');if(!b)return;if(b.dataset.u)return openUser(b.dataset.u);cur=+b.dataset.c;replyTo=null;render()}}
+function chat(){const c=S.chats.find(x=>x.id==cur),M=$('#main');
+ if(!c){M.innerHTML='<div class="empty">Выберите чат слева, чтобы начать переписку.</div>';return}
+ const i=S.chats.indexOf(c);
+ M.innerHTML=`<div class="head"><button class="icon back" id="back" aria-label="Назад">←</button>${av(c.name,i,c.a,c.u)}<div><b>${esc(c.name)}</b><small id="st" class="${c.o?'online':''}">${esc(chatStatus(c))}</small></div></div>
+ <div class="msgs" id="msgs">${c.msgs.length?c.msgs.map(bubble).join(''):'<div class="empty">Сообщений пока нет. Напишите первым.</div>'}</div>
+ ${replyTo?`<div class="replying"><span>Ответ: ${esc(replyTo.text||'подарок')}</span><button id="x">✕</button></div>`:''}
+ <div class="compose"><button class="icon" id="gift" aria-label="Отправить подарок">🎁</button><input id="in" placeholder="Сообщение" autocomplete="off"><button class="send" id="go">Отправить</button></div>`;
+ const box=$('#msgs');box.style.background=WALLS[S.prefs.wall]||'';box.scrollTop=box.scrollHeight;
+ $('#back').onclick=()=>{cur=null;render()};
+ $('#go').onclick=send;$('#in').onkeydown=e=>{if(e.key=='Enter'&&(S.prefs.enterSend||e.ctrlKey))send()};
+ if($('#x'))$('#x').onclick=()=>{replyTo=null;chat()};
+ $('#gift').onclick=()=>giftPicker();
+ box.onclick=e=>{const m=e.target.closest('[data-m]');if(m){replyTo=c.msgs.find(x=>x.id==m.dataset.m);chat();$('#in').focus()}};
+ if(innerWidth>720)$('#in').focus()}
+function bubble(m){const me=m.from=='me';
+ if(m.sys)return `<div class="m sys">${esc(m.text)}<div class="meta" style="text-align:center;margin:0">${hm(m.t)}</div></div>`;
+ const rp=m.reply?`<div class="rp">${esc(m.reply)}</div>`:'';
+ if(m.gift)return `<div class="m gift ${me?'me':''}" data-m="${m.id}">${art(m.gift)}<b>${esc(m.gift.n)}${m.qty>1?' ×'+m.qty:''}</b><br><small>${m.qty>1&&m.gift.serial?`№${m.gift.serial}–${m.gift.serial+m.qty-1} из ${m.gift.supply}`:gtag(m.gift)}</small>${m.note?`<div>${esc(m.note)}</div>`:''}${m.anon?'<div><small>Имя скрыто</small></div>':''}<div class="meta">${hm(m.t)}</div></div>`;
+ return `<div class="m ${me?'me':''}" data-m="${m.id}">${rp}${esc(m.text)}<span class="meta">${hm(m.t)}${me?(m.failed?' ⚠':m.sid?' ✓':' …'):''}</span></div>`}
+function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=[880,660,1040][S.prefs.tone]||880;g.gain.setValueAtTime(.08,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.25);o.start();o.stop(a.currentTime+.25)}catch(e){}}
+function notify(c,t){const p=S.prefs;if(!(isGroup(c)?p.nGroup:p.nPriv))return;
+ toast(p.preview?c.name+': '+t:'Новое сообщение');if(p.sound)beep();if(p.vib&&navigator.vibrate)navigator.vibrate(80)}
+function push(c,m){m.id=(c.msgs[c.msgs.length-1]?.id||0)+1;m.t=Date.now();c.msgs.push(m);save();return m}
+const rid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+function refreshChat(){const i=$('#in'),v=i?i.value:'',f=i&&document.activeElement===i;chat();const n=$('#in');if(n){n.value=v;if(f)n.focus()}}
+function send(){const inp=$('#in'),v=inp.value.trim();if(!v)return;
+ const c=S.chats.find(x=>x.id==cur);
+ const m=push(c,{from:'me',text:v,reply:replyTo?(replyTo.text||'Подарок'):null,cid:rid()});replyTo=null;
+ list();chat();
+ if(c.id==3||c.group||!c.u)return;
+ api('/api/send',{to:c.u,text:v,reply:m.reply,cid:m.cid}).then(r=>{if(r.ok)m.sid=r.msg.id;else{m.failed=true;toast(r.error||'Не отправлено')}save();if(cur==c.id&&tab=='chats')refreshChat()})}
+const gcat=g=>g.nft?'n':g.supply?'l':'c';
+const upCost=p=>Math.max(25,p);
+const MODELS=[['Классика',30],['Золотой',25],['Неон',20],['Призрачный',14],['Космос',8],['Кристалл',3]];
+const BACKS=[['Мятный','#2fa88a',30],['Закат','#d9663a',24],['Сапфир','#2f62d0',20],['Аметист','#7d4fc4',14],['Графит','#47525c',8],['Рубин','#b8203a',4]];
+const SYMS=[['❄️',30],['⭐',24],['🌸',20],['🔥',14],['💫',8],['🍀',4]];
+const wpick=a=>{let r=Math.random()*100,t=0;for(const x of a){t+=x[x.length-1];if(r<t)return x}return a[a.length-1]};
+function rollUp(){const m=wpick(MODELS),b=wpick(BACKS),y=wpick(SYMS);return {model:m[0],mr:m[1],bd:[b[0],b[1]],br:b[2],sym:y[0],sr:y[1]}}
+function makeUp(id){return Object.assign(rollUp(),{num:(S.minted['up_'+id]=(S.minted['up_'+id]||0)+1)})}
+const gtag=g=>g.up?`NFT · №${g.up.num}`+(g.supply?` · ${g.serial} из ${g.supply}`:''):g.supply?`№${g.serial} из ${g.supply}`:'';
+const art=g=>g.up?`<div class="nftg" style="background:radial-gradient(circle at 50% 40%,${g.up.bd[1]}aa,${g.up.bd[1]})">${['top:4px;left:8px','top:4px;right:8px','bottom:4px;left:8px','bottom:4px;right:8px'].map(x=>`<i style="${x}">${g.up.sym}</i>`).join('')}<div class="e">${g.e}</div></div>`:`<div class="e">${g.e}</div>`;
+const attrs=g=>g.up?`<div class="attr"><span>Модель</span><span>${g.up.model} ${g.up.mr}%</span></div><div class="attr"><span>Фон</span><span>${g.up.bd[0]} ${g.up.br}%</span></div><div class="attr"><span>Узор</span><span>${g.up.sym} ${g.up.sr}%</span></div>`:'';
+function nextSerial(g){S.minted[g.id]=(S.minted[g.id]||0)+1;return S.minted[g.id]}
+function buyGift(g,key,withUp,qty){qty=qty||1;
+ if(g.supply&&(S.minted[g.id]||0)+qty>g.supply){toast('Не хватает тиража, осталось '+(g.supply-(S.minted[g.id]||0)));return null}
+ if(!tx(-qty*(g.p+(withUp?upCost(g.p):0)),'Подарок: '+g.n+(qty>1?' ×'+qty:'')+(withUp?' (NFT)':''),key))return null;
+ return Array.from({length:qty},()=>{const it={e:g.e,n:g.n,id:g.id,price:g.p,serial:g.supply?nextSerial(g):null,supply:g.supply||null};if(withUp)it.up=makeUp(g.id);return it})}
+function qtyModal(g,onOk){const max=Math.min(50,g.supply?g.supply-(S.minted[g.id]||0):50);if(max<1)return toast('Тираж закончился');
+ let q=1;const cl=v=>Math.max(1,Math.min(max,Math.floor(v)||1));
+ const d=document.createElement('div');d.className='modal';document.body.append(d);
+ const draw=()=>{d.innerHTML=`<div style="text-align:center"><div style="font-size:56px">${g.e}</div><h3 style="margin:2px 0">${g.n}</h3><p style="color:var(--mute);margin:0 0 10px">★ ${g.p} за штуку${g.supply?' · осталось '+max:''}</p>
+  <div style="display:flex;gap:12px;align-items:center;justify-content:center"><button class="btn alt" data-k="m" aria-label="Меньше">−</button><input id="qq" type="number" min="1" max="${max}" value="${q}" style="width:80px;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit"><button class="btn alt" data-k="p" aria-label="Больше">+</button></div>
+  <p class="hint">От 1 до ${max}</p><button class="btn" data-k="ok" style="width:100%;padding:10px">Купить · ★${q*g.p}</button><br><button class="btn alt" data-k="x" style="margin-top:8px">Отмена</button></div>`};
+ draw();
+ d.oninput=e=>{if(e.target.id=='qq'){q=cl(+e.target.value);d.querySelector('[data-k=ok]').textContent='Купить · ★'+q*g.p}};
+ d.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k){if(e.target==d)d.remove();return}
+  q=cl(+$('#qq').value);if(k=='m')q=cl(q-1);if(k=='p')q=cl(q+1);
+  if(k=='x')return d.remove();if(k=='ok'){d.remove();return onOk(q)}draw()}}
+function newLot(g,cheap){let up=rollUp(),rare=[up.mr,up.br,up.sr].filter(x=>x<=8).length;
+ if(cheap)while(rare){up=rollUp();rare=[up.mr,up.br,up.sr].filter(x=>x<=8).length}
+ return {up,price:cheap?g.p:Math.round(g.p*(1+.15*rare)+Math.random()*g.p*.06)}}
+function lots(g){S.lots=S.lots||{};if(!S.lots[g.id])S.lots[g.id]=[0,1,2,3].map(i=>newLot(g,i==0));return S.lots[g.id]}
+function buyLot(g,i){const L=lots(g),lot=L[i];
+ if(!tx(-lot.price,'NFT-подарок: '+g.n,'lot_'+g.id+'_'+Date.now()))return null;
+ L[i]=newLot(g,i==0);
+ return {e:g.e,n:g.n,id:g.id,price:lot.price,serial:null,supply:null,up:Object.assign({},lot.up,{num:(S.minted['up_'+g.id]=(S.minted['up_'+g.id]||0)+1)})}}
+function marketModal(g,onBuy){const d=document.createElement('div');d.className='modal';document.body.append(d);
+ const draw=()=>{d.innerHTML=`<div><h3>${g.e} ${g.n} · Маркет</h3><p style="color:var(--mute);margin:0 0 8px">Каждый лот уникален: у него своя модель, фон и узор. Чем реже признаки, тем выше цена.</p>${lots(g).map((l,i)=>`<div class="tx" style="align-items:center;gap:10px"><div style="width:72px;flex:none">${art({e:g.e,up:l.up})}</div><span style="flex:1">${attrs({up:l.up})}</span><button class="btn" data-i="${i}">★ ${l.price}</button></div>`).join('')}<button class="btn alt" data-x="1" style="margin-top:10px">Закрыть</button></div>`};
+ draw();
+ d.onclick=e=>{const t=e.target.closest('[data-i],[data-x]');if(!t){if(e.target==d)d.remove();return}
+  if(t.dataset.x)return d.remove();
+  const it=buyLot(g,+t.dataset.i);if(it){d.remove();onBuy(it)}else draw()}}
+function sendGift(c,it,note,anon,qty,its){const m=push(c,{from:'me',gift:it,qty:qty||1,note:(note||'').trim(),anon:!!anon,cid:rid()});
+ if(c.id==3){S.gifts.push(...(its||[it]));save()}
+ list();if(cur==c.id)chat();else if(tab!='chats')render();
+ toast(c.id==3?'Подарок добавлен в вашу коллекцию':'Подарок отправлен: '+c.name);
+ if(c.id==3||c.group||!c.u)return;
+ api('/api/send',{to:c.u,gift:it,items:its||[it],qty:m.qty,note:m.note,anon:m.anon,cid:m.cid}).then(r=>{if(r.ok)m.sid=r.msg.id;else{m.failed=true;toast(r.error||'Подарок не доставлен')}save();if(cur==c.id&&tab=='chats')refreshChat()})}
+const tabsHtml=(on,attr)=>`<div class="chips" style="display:flex;border:0;padding:10px 0;flex-wrap:wrap">${[['all','Все'],['c','Обычные'],['l','Ограниченные'],['n','Коллекционные']].map(([k,l])=>`<button ${attr}="${k}" class="${on==k?'on':''}">${l}</button>`).join('')}</div>`;
+const shopCard=g=>`<button class="gc" data-g="${g.id}">${g.nft?'<span class="rib">Маркет</span>':''}<div class="e">${g.e}</div><small class="gn">${g.n}</small><span class="pill">★ ${g.p}${g.nft?'+':''}</span>${g.supply?`<small class="gn">осталось ${g.supply-(S.minted[g.id]||0)}</small>`:''}</button>`;
+function giftPicker(c,g0){c=c||S.chats.find(x=>x.id==cur);let cat='all';
+ const d=document.createElement('div');d.className='modal';document.body.append(d);
+ const shop=()=>{d.innerHTML=`<div><h3 style="margin:0">Подарок для ${esc(c.name)}</h3>${tabsHtml(cat,'data-cat')}<div class="g3">${GIFTS.filter(g=>cat=='all'||gcat(g)==cat).map(shopCard).join('')}</div></div>`;
+  d.onclick=e=>{const t=e.target.closest('[data-cat],[data-g]');if(!t){if(e.target==d)d.remove();return}
+   if(t.dataset.cat){cat=t.dataset.cat;return shop()}
+   const g=GIFTS.find(x=>x.id==t.dataset.g);
+   if(g.nft){d.remove();marketModal(g,it=>sendGift(c,it,'',false))}else form(g)}};
+ const form=g=>{let up=false,anon=false,note='',qty=1;
+  const maxq=Math.min(50,g.supply?g.supply-(S.minted[g.id]||0):50);if(maxq<1){toast('Тираж закончился');return shop()}
+  const cl=v=>Math.max(1,Math.min(maxq,Math.floor(v)||1)),total=()=>qty*(g.p+(up?upCost(g.p):0));
+  const draw=()=>{d.innerHTML=`<div><button class="btn alt" data-k="b">‹ Назад</button><div style="text-align:center;font-size:56px;margin:8px 0">${g.e}</div><h3 style="text-align:center;margin:0">${g.n}</h3><p style="text-align:center;color:var(--mute);margin:2px 0 8px">${g.supply?'Ограниченный тираж, осталось '+maxq:'Обычный подарок'}</p>
+   <div class="mi" style="cursor:default"><b class="lbl">Количество (1–${maxq})</b><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><button class="btn alt" data-k="m" aria-label="Меньше">−</button><input id="gq" type="number" min="1" max="${maxq}" value="${qty}" style="width:64px;text-align:center;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit"><button class="btn alt" data-k="p" aria-label="Больше">+</button></span></div>
+   <label class="field">Комментарий<input id="gc" maxlength="100" placeholder="Необязательно" value="${esc(note)}"></label>
+   <button class="mi" data-k="a"><b class="lbl">Скрыть моё имя и комментарий</b><span class="sw ${anon?'on':''}"></span></button>
+   ${qty>1?'':`<button class="mi" data-k="u"><b class="lbl">Улучшить до NFT · +★${upCost(g.p)}</b><span class="sw ${up?'on':''}"></span></button>`}
+   <button class="btn" data-k="s" style="width:100%;padding:10px;margin-top:10px">Отправить · ★${total()}</button></div>`};
+  draw();
+  d.oninput=e=>{if(e.target.id!='gq')return;qty=cl(+e.target.value);if(qty>1)up=false;d.querySelector('[data-k=s]').textContent='Отправить · ★'+total();const ub=d.querySelector('[data-k=u]');if(ub)ub.style.display=qty>1?'none':''};
+  d.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k){if(e.target==d)d.remove();return}
+   note=$('#gc').value;qty=cl(+$('#gq').value);if(qty>1)up=false;
+   if(k=='b')return shop();
+   if(k=='a')anon=!anon;if(k=='u'&&qty==1)up=!up;if(k=='m')qty=cl(qty-1);if(k=='p')qty=cl(qty+1);if(qty>1)up=false;
+   if(k=='s'){const its=buyGift(g,'send_'+Date.now(),up,qty);if(!its)return;d.remove();sendGift(c,its[0],note,anon,qty,its);return}
+   draw()}};
+ if(g0){const g=GIFTS.find(x=>x.id==g0);if(g.nft){d.remove();marketModal(g,it=>sendGift(c,it,'',false))}else form(g)}else shop()}
+function recipientModal(onPick){const d=document.createElement('div');d.className='modal';document.body.append(d);
+ const known=()=>S.chats.filter(c=>c.id!=3&&!c.group&&c.u);
+ d.innerHTML=`<div><h3 style="margin-top:0">Кому подарить?</h3><input id="rq" placeholder="@username или имя" autocomplete="off" autocapitalize="off" style="display:block;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit"><div id="rl" style="margin-top:8px"></div><button class="btn alt" data-x="1" style="margin-top:10px">Отмена</button></div>`;
+ let seq=0;
+ const draw=async q=>{const el=d.querySelector('#rl'),n=normQ(q),my=++seq;
+  if(n){const r=await api('/api/search?q='+encodeURIComponent(n));if(my!=seq||!d.isConnected)return;const h=(r.users||[]).filter(x=>x.u.toLowerCase()!=myU());el.innerHTML=!r.ok?`<p class="hint">${esc(r.error||'Ошибка')}</p>`:h.length?userRows(h):'<p class="hint">Пользователь не найден.</p>'}
+  else{const k=known();el.innerHTML=k.length?'<div class="cap">Ваши контакты</div>'+userRows(k.map(c=>({u:c.u,name:c.name}))):'<p class="hint">Введите ник или @юзернейм получателя.</p>'}};
+ draw('');
+ d.oninput=e=>{if(e.target.id=='rq')draw(e.target.value)};
+ d.onclick=e=>{const t=e.target.closest('[data-u],[data-x]');if(!t){if(e.target==d)d.remove();return}
+  if(t.dataset.x)return d.remove();const c=ensureChat(t.dataset.u);if(!c)return toast('Пользователь не найден');d.remove();onPick(c)};
+ setTimeout(()=>{const f=d.querySelector('#rq');if(f)f.focus()},30)}
+function stars(){$('#pane').innerHTML=`<h3>Звёзды</h3><div class="big-n">★ ${S.user.stars.toLocaleString('ru')}</div>
+ <p style="color:var(--mute)">Баланс не уходит в минус, каждая операция записывается в историю.</p><h3>История</h3>
+ ${S.tx.map(t=>`<div class="tx"><span>${esc(t.reason)}<br><small style="color:var(--mute)">${new Date(t.t).toLocaleString('ru')}</small></span><b class="${t.amount>0?'pos':'neg'}">${t.amount>0?'+':''}${t.amount.toLocaleString('ru')}</b></div>`).join('')}`}
+let gtab='all',gmode='me';
+function gifts(){const P=$('#pane');
+ P.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${gmode=='me'?'Купить подарок':'Подарок другому'}</h3><span class="stars" style="font-weight:700">★ ${S.user.stars.toLocaleString('ru')}</span></div><div class="chips" style="display:flex;border:0;padding:10px 0 0">${[['me','Себе'],['other','Подарить другому']].map(([k,l])=>`<button data-gm="${k}" class="${gmode==k?'on':''}">${l}</button>`).join('')}</div>${gmode=='other'?'<p class="hint">Выберите подарок, затем получателя по @юзернейму.</p>':''}${tabsHtml(gtab,'data-gt')}
+ <div class="g3">${GIFTS.filter(g=>gtab=='all'||gcat(g)==gtab).map(shopCard).join('')}</div>
+ <h3 style="margin-top:20px">Моя коллекция</h3>${S.gifts.length?`<div class="grid">${S.gifts.map((g,i)=>`<div class="card">${g.hidden?'<div class="e">🔒</div>':art(g)}<b>${g.n}</b><small>${gtag(g)}</small>${attrs(g)}<button class="btn alt" data-h="${i}">${g.hidden?'Показать':'Скрыть'}</button>${g.up?'':`<br><button class="btn alt" data-up="${i}">В NFT · ★${upCost(g.price)}</button><br><button class="btn" data-x="${i}">В звёзды ★${Math.floor(g.price*S.settings.exchangeRate)}</button>`}</div>`).join('')}</div>`:'<p style="color:var(--mute)">Пока пусто. Купите подарок или отправьте его в чате.</p>'}`;
+ P.onclick=e=>{const b=e.target.closest('[data-gm],[data-gt],[data-g],[data-h],[data-up],[data-x]')?.dataset||{};
+  if(b.gm){gmode=b.gm;return gifts()}
+  if(b.gt){gtab=b.gt;return gifts()}
+  if(b.g){const g=GIFTS.find(x=>x.id==b.g);
+   if(gmode=='other')return recipientModal(c=>giftPicker(c,g.id));
+   if(g.nft)marketModal(g,it=>{S.gifts.push(it);save();render();toast('NFT-подарок в коллекции')});
+   else qtyModal(g,q=>{const its=buyGift(g,'buy_'+Date.now(),false,q);if(its){S.gifts.push(...its);save();render();toast('Куплено: '+q)}});}
+  if(b.h){const g=S.gifts[b.h];g.hidden=!g.hidden;if(g.hidden&&g.up)S.user.pins=S.user.pins.filter(x=>x.k!=giftKey(g));save();render()}
+  if(b.up){const g=S.gifts[b.up];if(tx(-upCost(g.price),'Улучшение до NFT: '+g.n,'up_'+Date.now())){g.up=makeUp(g.id);save();render();toast('Подарок стал NFT')}}
+  if(b.x){const g=S.gifts[b.x];tx(Math.floor(g.price*S.settings.exchangeRate),'Обмен подарка: '+g.n,'ex_'+Date.now());S.gifts.splice(b.x,1);save();render()}}}
+const grp=h=>`<div class="grp">${h}</div>`;
+const bigAv=u=>`<div class="av" style="background:${COLORS[0]}">${u.a?`<img src="/api/avatar/${encodeURIComponent(u.username)}?v=${u.a}" alt="">`:esc(u.name[0]||'Я')}</div>`;
+const BANNERS=[['Мята','#2fa88a','#7fe0c6'],['Закат','#d9663a','#f5b27a'],['Сапфир','#2f62d0','#7fa8f5'],['Аметист','#7d4fc4','#c4a0f0'],['Роза','#c2457a','#f2a0c4'],['Графит','#47525c','#8a96a0'],['Золото','#b8860b','#f3d36b'],['Ночь','#1a2540','#4a5fa0']];
+const POS=[[6,6,20,-15],[8,30,16,10],[5,58,22,-8],[8,86,18,14],[26,14,18,12],[24,76,20,-12],[40,3,22,8],[42,92,18,-10],[58,10,20,-14],[60,88,22,12],[74,4,18,10],[76,30,22,-6],[72,62,16,14],[78,90,20,-12],[90,16,18,8],[90,74,20,-10]];
+const SLOTS=[[78,-72],[-100,10],[100,34],[-74,-74],[-88,66],[96,-16]];
+function giftKey(g){return g.id+'_'+g.up.num}
+const STATUSES=['✅','☑️','✔️','🛡️','⭐','🌟','✨','🔥','👑','🏆','🚀','💎','❤️','🦄','🍀','⚡','🎯','🌈','🎮','🎵'];
+let ptab='g';
+const needPrem=()=>isPrem()||(toast('Это доступно только с Premium'),false);
+const nftGifts=()=>S.gifts.map((g,i)=>({g,i})).filter(({g})=>g.up);
+function bnr(){const b=isPrem()?S.user.banner:null;let bg='linear-gradient(135deg,#1f9e8c,#5fd3bf)',sym='';
+ if(b&&b.t=='i'){bg=`linear-gradient(#0002,#0006),url('${b.src}') center/cover`}
+ else if(b&&b.t=='c'){bg=`linear-gradient(135deg,${BANNERS[b.i][1]},${BANNERS[b.i][2]})`}
+ else if(b&&b.t=='n'){bg=`radial-gradient(circle at 50% 30%,${b.up.bd[1]}bb,${b.up.bd[1]})`;sym=b.up.sym}
+ return {bg,pat:sym?POS.map(([t,l,z,r])=>`<i style="top:${t}%;left:${l}%;font-size:${z}px;transform:rotate(${r}deg)">${sym}</i>`).join(''):''}}
+function pickModal(title,body,handler){const d=document.createElement('div');d.className='modal';
+ d.innerHTML=`<div><h3 style="margin-top:0">${title}</h3>${body}<button class="btn alt" data-v="x" style="margin-top:12px">Закрыть</button></div>`;document.body.append(d);
+ d.onclick=e=>{const t=e.target.closest('[data-v]');if(!t){if(e.target==d)d.remove();return}const v=t.dataset.v;d.remove();if(v!='x'){handler(v);save();render()}}}
+function pickBanner(){const n=nftGifts(),u=S.user;
+ pickModal('Баннер профиля',`<div style="display:flex;flex-wrap:wrap;gap:10px">${BANNERS.map((b,i)=>`<button data-v="c:${i}" aria-label="${b[0]}" style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,${b[1]},${b[2]})"></button>`).join('')}</div><button class="btn" data-v="file" style="margin-top:12px;width:100%;padding:10px">📷 Выбрать фото из галереи</button><p class="hint">Пока фото видно только на этом устройстве. Всем пользователям оно покажется после подключения сервера.</p><button class="btn alt" data-v="none">Стандартный</button>`+
+ (n.length?`<div class="cap">Из NFT-подарка</div><div class="g3">${n.map(({g,i})=>`<button data-v="n:${i}">${art(g)}</button>`).join('')}</div>`:'<p class="hint">Купите NFT-подарок в разделе «Купить подарок», и его оформление можно будет поставить на баннер.</p>'),
+ v=>{if(v=='file')return pickPhoto();if(v=='none')u.banner=null;else if(v[0]=='c')u.banner={t:'c',i:+v.slice(2)};else{const g=S.gifts[+v.slice(2)];u.banner={t:'n',e:g.e,up:g.up}}})}
+function pickPhoto(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.append(inp);
+ inp.onchange=()=>{const f=inp.files[0];inp.remove();if(!f)return;
+  if(!f.type.startsWith('image/'))return toast('Нужна картинка');
+  const r=new FileReader();r.onerror=()=>toast('Не удалось прочитать файл');
+  r.onload=()=>{const im=new Image();im.onerror=()=>toast('Не удалось открыть изображение');
+   im.onload=()=>{const W=900,H=520,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;
+    x.drawImage(im,(W-w)/2,(H-h)/2,w,h);const old=S.user.banner;S.user.banner={t:'i',src:c.toDataURL('image/jpeg',.82)};
+    if(save()){render();toast('Баннер обновлён')}else{S.user.banner=old}};
+   im.src=r.result};
+  r.readAsDataURL(f)};
+ inp.click()}
+function pickStatus(){const u=S.user,mine=[...new Set(nftGifts().map(({g})=>g.e))];
+ pickModal('Эмодзи рядом с именем',`<div style="display:flex;flex-wrap:wrap;gap:8px">${STATUSES.concat(mine.filter(e=>!STATUSES.includes(e))).map(e=>`<button data-v="e:${e}" style="font-size:28px;width:48px;height:48px;border-radius:12px;background:var(--bg)">${e}</button>`).join('')}</div><button class="btn alt" data-v="none" style="margin-top:10px">Убрать</button>`,
+ v=>{u.status=v=='none'?null:v.slice(2)})}
+function giftDetail(i){const g=S.gifts[i],u=S.user,key=g.up?giftKey(g):'',pinned=!!g.up&&u.pins.some(x=>x.k==key);
+ pickModal(esc(g.n),`<div style="max-width:180px;margin:0 auto;text-align:center">${art(g)}</div><p style="text-align:center;color:var(--mute);margin:6px 0">${gtag(g)}</p>${attrs(g)}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${g.up?`<button class="btn" data-v="pin">${pinned?'Открепить':'Закрепить'}</button><button class="btn" data-v="ban">На баннер</button><button class="btn" data-v="sta">Эмодзи у имени</button>`:''}<button class="btn alt" data-v="hid">Скрыть из профиля</button></div>`,
+ v=>{if(v=='hid'){g.hidden=true;if(g.up)u.pins=u.pins.filter(x=>x.k!=key)}
+  else if(v=='pin'){if(pinned)u.pins=u.pins.filter(x=>x.k!=key);else if(needPrem()){if(u.pins.length>=6)toast('Можно закрепить не больше 6 подарков');else u.pins.push({k:key,e:g.e,up:g.up})}}
+  else if(needPrem()){if(v=='ban')u.banner={t:'n',e:g.e,up:g.up};if(v=='sta')u.status=g.e}})}
+function profile(){const u=S.user,P=$('#pane');
+ if(editing){P.className='pane';
+  const prow=(k,ic,t,v)=>`<button class="mi" data-pm="${k}"><span>${ic}</span>${t}<small>${isPrem()?v:'🔒 Premium'} ›</small></button>`;
+  const bn=u.banner?(u.banner.t=='i'?'Моё фото':u.banner.t=='c'?BANNERS[u.banner.i][0]:'NFT '+u.banner.e):'Стандартный';
+  P.innerHTML=`<h3>Изменить профиль</h3><div class="me-av">${bigAv(u)}</div>
+   <div style="text-align:center;margin-bottom:10px"><button class="btn" id="pa">📷 Фото из галереи</button>${u.a?' <button class="btn alt" id="pd">Удалить фото</button>':''}</div>
+  <label class="field">Имя<input id="pn" value="${esc(u.name)}" maxlength="40"></label>
+  <label class="field">О себе<input id="pb" value="${esc(u.bio||'')}" maxlength="70" placeholder="Несколько слов о вас"></label>
+  <label class="field">Юзернейм<input id="pu" value="${esc(u.username)}" maxlength="32"></label>
+  <p class="hint">Юзернейм бесплатный. Сделать его NFT можно в настройках.</p>
+  <div class="cap">Оформление Premium</div>${grp(prow('ban','🎨','Баннер профиля',bn)+prow('sta','😀','Эмодзи рядом с именем',u.status||'Нет'))}
+  ${isPrem()?'':'<p class="hint">Баннер, закрепление NFT-подарков и эмодзи рядом с именем доступны с Premium.</p><button class="btn" data-pm="prem">Подключить Premium</button><br><br>'}
+  <button class="btn" id="ps">Готово</button> <button class="btn alt" id="pc">Отмена</button>`;
+   const stash=()=>{u.name=$('#pn').value.trim()||u.name;u.bio=$('#pb').value.trim();};
+  $('#pa').onclick=()=>{stash();pickAvatar()};if($('#pd'))$('#pd').onclick=()=>{stash();setAvatar('')};
+  $('#pc').onclick=()=>{editing=false;render()};
+  $('#ps').onclick=async()=>{const n=$('#pu').value.trim().replace(/^@/,'');
+   if(!/^[a-zA-Z][a-zA-Z0-9_]{2,31}$/.test(n))return toast('Юзернейм: от 3 символов, латиница, цифры и _');
+   stash();if(n!=u.username&&!(await setUsername(n)))return;api('/api/profile',{name:u.name,bio:u.bio});save();editing=false;render();toast('Профиль обновлён')};
+  P.onclick=e=>{const k=e.target.closest('[data-pm]')?.dataset.pm;if(!k)return;stash();save();
+   if(k=='prem'){tab='premium';editing=false;return render()}
+   if(!needPrem())return;({ban:pickBanner,sta:pickStatus})[k]()};
+  return}
+ P.className='pane pf';
+ const orbs=isPrem()?u.pins.slice(0,6).map((x,i)=>`<div class="orb" style="left:${52+SLOTS[i][0]-28}px;top:${52+SLOTS[i][1]-28}px;background:radial-gradient(circle,${x.up.bd[1]}99,${x.up.bd[1]}00 70%)">${x.e}</div>`).join(''):'';
+ const B=bnr(),vis=S.gifts.map((g,i)=>({g,i})).filter(({g})=>!g.hidden),shown=ptab=='n'?vis.filter(({g})=>g.up):vis;
+ const copy=v=>`data-copy="${esc(v)}"`;
+ P.innerHTML=`<div class="pf-top" style="background:${B.bg};${orbs?'padding-top:58px':''}">${B.pat}
+  <div class="pf-av">${bigAv(u)}${orbs}</div>
+  <div class="pf-name">${esc(u.name)}${isPrem()?`<span class="stat">${u.status||'💎'}</span>`:''}</div>
+  <div class="pf-st">${S.prefs.seen=='nobody'?'был(а) недавно':'в сети'}</div></div>
+  <div class="pf-act"><button data-a="edit"><span>✏️</span>Изменить</button><button data-a="share"><span>📤</span>Поделиться</button><button data-a="set"><span>⚙️</span>Настройки</button></div>
+  <div class="pf-sec"><div class="cap">Информация</div>`+grp(`<button class="r2" ${copy(u.phone)}><b>${esc(u.phone)}</b><small>Телефон</small></button><button class="r2" ${copy('@'+u.username)}><b>${uname(u.username)}</b><small>Имя пользователя</small></button>${u.bio?`<div class="r2"><b>${esc(u.bio)}</b><small>О себе</small></div>`:''}`)+
+  `<div class="chips" style="display:flex;border:0;padding:6px 0 10px"><button data-pt="g" class="${ptab=='g'?'on':''}">Подарки ${vis.length}</button><button data-pt="n" class="${ptab=='n'?'on':''}">NFT ${vis.filter(({g})=>g.up).length}</button></div>`+
+  (shown.length?`<div class="g3">${shown.map(({g,i})=>`<button class="gc" data-gi="${i}" style="padding:10px 4px 6px">${art(g)}<small class="gn">${esc(g.n)}${g.up?' #'+g.up.num:g.supply?' №'+g.serial:''}</small></button>`).join('')}</div>`:'<p class="hint">Здесь будут ваши подарки. Купите их в разделе «Купить подарок».</p>')+`</div>`;
+ P.onclick=e=>{const t=e.target.closest('[data-a],[data-pt],[data-gi],[data-copy]');if(!t)return;const d=t.dataset;
+  if(d.pt){ptab=d.pt;return profile()}
+  if(d.gi!==undefined)return giftDetail(+d.gi);
+  if(d.copy){try{navigator.clipboard.writeText(d.copy)}catch(x){}return toast('Скопировано')}
+  if(d.a=='edit'){editing=true;render()}
+  if(d.a=='share'){try{navigator.clipboard.writeText('@'+u.username)}catch(x){}toast('Юзернейм скопирован')}
+  if(d.a=='set'){tab='settings';path=[];render()}}}
+function contacts(){const P=$('#pane'),mine=S.chats.filter(c=>c.id!=3&&!c.group);
+ P.innerHTML=`<h3>Контакты</h3><label class="field">Поиск по нику или юзернейму<input id="cs" placeholder="Ник или @username" autocomplete="off"></label><div id="cr"></div>
+ <div class="cap">Ваши контакты</div>`+(mine.length?mine.map(c=>`<button class="row" data-c="${c.id}" style="padding-left:0">${av(c.name,S.chats.indexOf(c),c.a,c.u)}<div class="t"><div>${esc(c.name)}</div><div>${c.u?'@'+esc(c.u):'был(а) недавно'}</div></div></button>`).join(''):'<p class="hint">Контактов пока нет. Найдите человека по @юзернейму.</p>')+
+ `<p class="hint">Ищите по нику (имени) или по @юзернейму, @ можно не писать.</p>`;
+ $('#cs').oninput=async()=>{const q=$('#cs').value,n=normQ(q);if(!n){$('#cr').innerHTML='';return}
+  const r=await api('/api/search?q='+encodeURIComponent(n));if(normQ($('#cs').value)!=n)return;
+  $('#cr').innerHTML=!r.ok?`<p class="hint">${esc(r.error||'Ошибка')}</p>`:r.users.length?userRows(r.users):'<p class="hint">Пользователь не найден.</p>'};
+ P.onclick=e=>{const b=e.target.closest('[data-c],[data-u]');if(!b)return;if(b.dataset.u)return openUser(b.dataset.u);cur=+b.dataset.c;tab='chats';render()}}
+function newgroup(){$('#pane').innerHTML=`<h3>Новая группа</h3><label class="field">Название<input id="gn" maxlength="40" placeholder="Например, Друзья"></label><button class="btn" id="gc">Создать группу</button>`;
+ $('#gc').onclick=()=>{const n=$('#gn').value.trim();if(!n)return toast('Введите название группы');
+  const id=Math.max(...S.chats.map(c=>c.id))+1;S.chats.unshift({id,name:n,msgs:[],read:0,group:true});save();cur=id;tab='chats';render()}}
+const WALLS=['','rgba(14,143,126,.10)','rgba(91,108,201,.13)','rgba(194,96,60,.13)','rgba(138,90,168,.13)','rgba(79,138,58,.13)'];
+const PV=['all','contacts','nobody'],PL={all:'Все',contacts:'Мои контакты',nobody:'Никто'};
+const CYC={pPhone:PV,seen:PV,pPhoto:PV,pBio:PV,pGifts:PV,pFwd:PV,pCalls:PV,pInv:PV,selfDel:[1,3,6,12],tone:[0,1,2]};
+const lbl=(k,v)=>k=='selfDel'?v+' мес.':k=='tone'?'Тон '+(v+1):PL[v];
+const TITLES={account:'Аккаунт',chats:'Настройки чатов',privacy:'Конфиденциальность',notif:'Уведомления',data:'Данные и память',folders:'Папки с чатами',devices:'Устройства',power:'Энергосбережение',lang:'Язык',money:'Деньги'};
+const cap=t=>`<div class="cap">${t}</div>`,hint=t=>`<p class="hint">${t}</p>`;
+const opt=(k,t,v)=>`<button class="mi" data-k="${k}"><b class="lbl">${t}</b><small>${v} ›</small></button>`;
+const sw=(k,t,on)=>`<button class="mi" data-k="t:${k}"><b class="lbl">${t}</b><span class="sw ${on?'on':''}"></span></button>`;
+const cyc=(k,t)=>opt('cy:'+k,t,lbl(k,S.prefs[k]));
+const big=(k,c,e,t,sb)=>`<button class="mi tl" data-k="${k}"><i class="ic" style="background:${c}">${e}</i><span class="t2"><b>${t}</b>${sb?`<span class="sb">${sb}</span>`:''}</span></button>`;
+const rng=(id,t,min,max,v,suf)=>`<div class="rng"><div style="display:flex;justify-content:space-between"><span>${t}</span><span style="color:var(--mute)" id="${id}l">${v}${suf||''}</span></div><input type="range" id="${id}" min="${min}" max="${max}" value="${v}"></div>`;
+function settings(){const u=S.user,p=S.prefs,P=$('#pane'),pg=path[path.length-1];P.className='pane set';
+ const ua=navigator.userAgent,dev=/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Устройство',
+  br=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Браузер';
+ const PAGES={
+ account:()=>cap('Ваш аккаунт')+grp(opt('tab:market','Номер телефона',esc(phone()))+opt('edit','Имя пользователя',uname(u.username))+opt('do:nft','NFT-юзернейм',nftOf(u.username)?'NFT №'+nftOf(u.username).n:'★'+disc(S.settings.nftPrice))+opt('edit','О себе',u.bio?esc(u.bio):'Не указано'))+hint('Номер +888 выдаётся случайно, сменить его можно один раз. Юзернейм бесплатный, NFT-юзернейм стоит ★'+S.settings.nftPrice+'.')+cap('Удаление аккаунта')+grp(cyc('selfDel','Если вы не заходили'))+hint('Аккаунт удалится автоматически, если вы не заходите дольше этого срока.')+grp(`<button class="mi" data-k="do:logout"><b class="lbl">Выйти из аккаунта</b></button><button class="mi" data-k="do:rst" style="color:#e5483c"><b class="lbl">Удалить аккаунт</b></button>`),
+ chats:()=>cap('Тема')+grp(sw('theme','Ночной режим',S.theme=='dark').replace('t:theme','do:theme'))+grp(rng('sz','Размер текста',13,20,p.size)+rng('rd','Скругление углов сообщений',0,22,p.round,' px'))+cap('Обои для чатов')+grp(`<div class="walls">${WALLS.map((w,i)=>`<button class="sw2 ${p.wall==i?'on':''}" data-k="w:${i}" style="background:${w||'var(--bg)'}" aria-label="Обои ${i+1}"></button>`).join('')}</div>`)+cap('Прочее')+grp(sw('anim','Анимации',p.anim)+sw('enterSend','Enter отправляет сообщение',p.enterSend)+sw('h12','12-часовой формат времени',p.h12))+hint('Если Enter выключен, сообщение отправляется по Ctrl+Enter.'),
+ privacy:()=>cap('Кто видит')+grp(cyc('pPhone','Номер телефона')+cyc('seen','Время захода')+cyc('pPhoto','Фото профиля')+cyc('pBio','О себе')+cyc('pGifts','Подарки'))+cap('Кто может')+grp(cyc('pFwd','Пересылать мои сообщения')+cyc('pCalls','Звонить мне')+cyc('pInv','Приглашать в группы'))+cap('Безопасность')+grp(opt('do:pin','Код-пароль',p.pin?'Вкл':'Выкл')+sw('twofa','Двухэтапная проверка',p.twofa)+sw('receipts','Отчёты о прочтении',p.receipts)+opt('go:devices','Активные сеансы',''))+hint('Код-пароль защищает вход только в этом браузере и не заменяет настоящую защиту аккаунта.'),
+ notif:()=>cap('Уведомления о сообщениях')+grp(sw('nPriv','Личные чаты',p.nPriv)+sw('nGroup','Группы',p.nGroup)+sw('preview','Показывать текст',p.preview))+cap('Звук')+grp(sw('sound','Звук',p.sound)+cyc('tone','Тон уведомления')+sw('vib','Вибрация',p.vib)+`<button class="mi" data-k="do:test"><b class="lbl" style="color:var(--acc)">Проверить звук</b></button>`)+cap('Счётчик сообщений')+grp(sw('badge','Значок непрочитанных',p.badge))+grp(`<button class="mi" data-k="do:rn" style="color:#e5483c"><b class="lbl">Сбросить настройки уведомлений</b></button>`),
+ data:()=>cap('Автозагрузка медиа')+grp(sw('dMobile','Через мобильную сеть',p.dMobile)+sw('dWifi','Через Wi-Fi',p.dWifi)+sw('dRoam','В роуминге',p.dRoam))+cap('Использование')+grp(sw('saver','Экономия трафика',p.saver)+opt('do:none','Занято на устройстве',(JSON.stringify(S).length/1024).toFixed(1)+' КБ'))+grp(`<button class="mi" data-k="do:clr"><b class="lbl">Очистить историю чатов</b></button><button class="mi" data-k="do:rst" style="color:#e5483c"><b class="lbl">Сбросить все данные</b></button>`),
+ folders:()=>grp(sw('folders','Показывать папки над списком чатов',p.folders))+cap('Ваши папки')+grp(`<div class="mi"><b class="lbl">Все чаты</b><small>${S.chats.length}</small></div><div class="mi"><b class="lbl">Личные</b><small>${S.chats.filter(c=>!isGroup(c)).length}</small></div><div class="mi"><b class="lbl">Группы</b><small>${S.chats.filter(isGroup).length}</small></div>`)+hint('Папки появятся над списком чатов. Новые группы попадают в папку «Группы» автоматически.'),
+ devices:()=>cap('Этот сеанс')+grp(big('do:none','#27b5c9','💻',br+' · '+dev,'Активен сейчас'))+grp(`<button class="mi" data-k="do:kill" style="color:#e5483c"><b class="lbl">Завершить другие сеансы</b></button>`)+hint('Показывается только это устройство: других входов в аккаунт нет.'),
+ power:()=>grp(rng('pw','Включать при заряде ниже',0,100,p.power,'%'))+grp(sw('powerAnim','Отключать анимации в режиме экономии',p.powerAnim))+hint('0% выключает режим. Работает, если браузер сообщает уровень заряда.'),
+ lang:()=>grp(`<div class="mi"><b class="lbl">Русский</b><small style="color:var(--acc)">✓</small></div>`+['English','Українська','Қазақша'].map(l=>`<div class="mi" style="opacity:.5"><b class="lbl">${l}</b><small>скоро</small></div>`).join(''))+hint('Интерфейс пока доступен только на русском.'),
+ money:()=>grp(opt('tab:stars','Баланс звёзд','★ '+u.stars.toLocaleString('ru'))+opt('tab:market','Номер и юзернейм','')+opt('tab:gifts','Подарки','')+opt('tab:premium','Premium',isPrem()?'Активен':''))+hint('Подарок можно обменять на звёзды по курсу '+Math.round(S.settings.exchangeRate*100)+'%.')};
+ const MAIN=[['go:account','#2f9bf0','👤','Аккаунт','Номер, имя пользователя, «О себе»'],['go:chats','#f5a623','💬','Настройки чатов','Обои, ночной режим, анимации'],['go:privacy','#3cc25a','🔑','Конфиденциальность','Время захода, устройства, ключи доступа'],['go:notif','#ec4a5f','🔊','Уведомления','Звуки, звонки, счётчик сообщений'],['go:data','#3b6df0','📊','Данные и память','Настройки загрузки медиафайлов'],['go:folders','#2f8cf0','📁','Папки с чатами','Сортировка чатов по папкам'],['go:devices','#27b5c9','💻','Устройства','Управление активными сеансами'],['go:power','#f07a24','🔋','Энергосбережение','Экономия энергии при низком заряде'],['go:lang','#a35be8','🌐','Язык','Русский']];
+ const main=()=>grp(MAIN.map(r=>big(...r)).join(''))+grp(big('do:nft','#2f9bf0','🔷','NFT-юзернейм',nftOf(u.username)?uname(u.username)+' уже NFT №'+nftOf(u.username).n:'Улучшить @'+esc(u.username)+' до NFT · ★'+disc(S.settings.nftPrice)))+grp(big('go:money','#2f9bf0','💎','Деньги'))+grp(big('tab:premium','#8a5cf0','⭐','Premium')+big('tab:stars','#f5a623','🌟','Звёзды')+big('tab:gifts','#ec4a5f','🎁','Отправить подарок'))+(isAdmin()?grp(big('tab:admin','#e5483c','🛠','Админ-панель','Выдача Premium и звёзд')):'')+hint('Мессенджер · версия 1.0');
+ P.innerHTML=`<div class="nav">${pg?'<button class="icon" data-k="back" aria-label="Назад">‹</button>':'<span></span>'}<b>${pg?TITLES[pg]:'Настройки'}</b><span></span></div>`+(pg?PAGES[pg]():main());
+ const ACT={theme:setTheme,
+  clr:()=>{if(confirm('Удалить все сообщения во всех чатах?')){S.chats.forEach(c=>c.msgs=[]);toast('История очищена')}},
+  rst:()=>{if(confirm('Удалить все данные? Это действие нельзя отменить.')){localStorage.removeItem(KEY);location.reload();return true}},
+  pin:()=>{if(p.pin){if(confirm('Отключить код-пароль?'))p.pin=''}else{const v=prompt('Придумайте код из 4 цифр');if(/^\d{4}$/.test(v||''))p.pin=v;else if(v!==null)toast('Нужно ровно 4 цифры')}},
+  kill:()=>toast('Других активных сеансов нет'),
+  logout:()=>{if(confirm('Выйти из аккаунта?')){api('/api/logout',{});localStorage.removeItem('messenger-auth');location.reload();return true}},
+  nft:()=>{const nf=nftOf(u.username);if(nf)return toast('@'+u.username+' уже NFT №'+nf.n);const pr=disc(S.settings.nftPrice);
+   if(!confirm('Сделать @'+u.username+' NFT-юзернеймом за ★'+pr+'?'))return;
+   if(tx(-pr,'NFT-юзернейм @'+u.username,'nft_'+u.username.toLowerCase())){S.nftMinted++;S.nft.push({v:u.username,n:S.nftMinted,t:Date.now()});toast('Юзернейм стал NFT')}},test:beep,none:()=>{},
+  rn:()=>{Object.assign(p,{nPriv:true,nGroup:true,preview:true,sound:true,tone:0,vib:true,badge:true});toast('Настройки сброшены')}};
+ P.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;const [a,b]=k.split(':');
+  if(a=='t')p[b]=!p[b];
+  else if(a=='cy'){const o=CYC[b];p[b]=o[(o.indexOf(p[b])+1)%o.length]}
+  else if(a=='go')path.push(b);
+  else if(a=='tab'){tab=b;path=[];editing=false}
+  else if(a=='back')path.pop();
+  else if(a=='w')p.wall=+b;
+  else if(a=='edit'){tab='profile';editing=true}
+  else if(a=='do'){if(ACT[b]()===true)return}
+  save();render()};
+ P.oninput=e=>{const id=e.target.id,m={sz:'size',rd:'round',pw:'power'};if(!m[id])return;const v=+e.target.value;p[m[id]]=v;
+  $('#'+id+'l').textContent=v+(id=='pw'?'%':id=='rd'?' px':'');applyUI();save()}}
+function market(){const P=$('#pane'),u=S.user,nft=nftOf(u.username);
+ P.innerHTML=`<h3>Номер телефона</h3><div class="info" style="padding-left:0"><small>Ваш номер</small>${esc(u.phone)}</div><p class="hint">Номер +888 выдаётся случайно. Выбрать другой можно только один раз.</p>`+
+ (u.numChanged?'<p class="hint">Вы уже меняли номер, больше это недоступно.</p>':S.numOpts?`<div class="cap">Выберите номер, выбор окончательный</div>`+S.numOpts.map(n=>`<div class="tx"><b>${n}</b><button class="btn" data-pick="${n}">Выбрать</button></div>`).join('')+`<button class="btn alt" id="nc" style="margin-top:8px">Отмена</button>`:`<button class="btn" id="nn">Выбрать другой номер</button>`)+
+ `<h3 style="margin-top:22px">Юзернейм</h3>
+ <div class="info" style="padding-left:0"><small>Текущий</small>${uname(u.username)}${nft?` <small style="color:var(--mute)">NFT №${nft.n}</small>`:''}</div>
+ <label class="field">Новый юзернейм (бесплатно)<input id="un" value="${esc(u.username)}" maxlength="32"></label>
+ <button class="btn alt" id="us">Сохранить</button>${nft?'':` <button class="btn" id="mk">Сделать NFT · ★${disc(S.settings.nftPrice)}</button>`}
+ <p class="hint">Обычный юзернейм не продаётся, его можно менять сколько угодно. NFT-юзернейм остаётся в вашей коллекции, даже если вы смените текущий.</p>`+
+ (S.nft.length?`<h3 style="margin-top:18px">Мои NFT-юзернеймы</h3>`+S.nft.map(x=>`<div class="tx"><span><b class="nftu">@${esc(x.v)}</b> <small style="color:var(--mute)">NFT №${x.n}</small></span><span>${x.v==u.username?'<small style="color:var(--acc)">Используется</small>':`<button class="btn alt" data-nu="${esc(x.v)}">Использовать</button>`}</span></div>`).join(''):'');
+ if($('#nn'))$('#nn').onclick=()=>{const o=new Set();while(o.size<5){const n=rndNum();if(n!=u.phone)o.add(n)}S.numOpts=[...o];save();render()};
+ if($('#nc'))$('#nc').onclick=()=>{S.numOpts=null;save();render()};
+ $('#us').onclick=async()=>{const n=$('#un').value.trim().replace(/^@/,'');
+  if(!/^[a-zA-Z][a-zA-Z0-9_]{2,31}$/.test(n))return toast('Юзернейм: от 3 символов, латиница, цифры и _');
+  if(await setUsername(n)){render();toast('Юзернейм изменён')}};
+ if($('#mk'))$('#mk').onclick=()=>{if(tx(-disc(S.settings.nftPrice),'NFT-юзернейм @'+u.username,'nft_'+u.username.toLowerCase())){S.nftMinted++;S.nft.push({v:u.username,n:S.nftMinted,t:Date.now()});save();render();toast('Юзернейм стал NFT')}};
+ P.onclick=e=>{const d=e.target.dataset;
+  if(d.pick&&confirm('Выбрать '+d.pick+'? Другой номер потом выбрать нельзя.')){u.phone=d.pick;u.numChanged=true;S.numOpts=null;save();render()}
+  if(d.nu)setUsername(d.nu).then(ok=>ok&&render())}}
+function premium(){const on=isPrem();
+ $('#pane').innerHTML=`<h3>💎 Premium</h3>${on?`<p>Активен до ${new Date(S.user.premiumUntil).toLocaleDateString('ru')}</p>`:''}<ul style="line-height:1.9;padding-left:18px"><li>Баннер профиля</li><li>Закрепление до 6 NFT-подарков вокруг аватарки</li><li>Эмодзи рядом с именем (галочка и другие)</li><li>Скидка 10% на NFT-юзернеймы</li><li>Значок 💎 рядом с именем</li></ul><button class="btn" id="pb">${on?'Продлить':'Подключить'} на месяц · ★${S.settings.premiumPrice}</button>`;
+ $('#pb').onclick=()=>{if(tx(-S.settings.premiumPrice,'Premium на месяц','prem_'+Date.now())){S.user.premiumUntil=Math.max(Date.now(),S.user.premiumUntil||0)+30*864e5;save();render();toast('Premium подключён')}}}
+async function grant(kind,n){const to=normQ($('#at').value);if(!to)return toast('Укажите получателя');
+ const r=await api('/api/admin/grant',{to,kind,n});if(!r.ok)return toast(r.error||'Не удалось выдать');
+ S.adminLog=r.log;save();toast(kind=='stars'?'Выдано ★ '+n.toLocaleString('ru')+' → @'+to:'Premium на '+n+' мес. → @'+to);sync();render()}
+function admin(){const P=$('#pane');if(!isAdmin())return;
+ const log=(S.adminLog||[]).slice(0,30);
+ P.innerHTML=`<h3>🛠 Админ-панель</h3><p class="hint">Выдача срабатывает сразу. Получателя можно найти по @юзернейму; по умолчанию это вы.</p>
+ <label class="field">Кому<input id="at" value="@${esc(S.user.username)}" autocomplete="off" autocapitalize="off" placeholder="@username"></label>
+ <div class="cap">Звёзды</div>
+ <label class="field">Количество<input id="as" type="number" min="1" max="1000000000" step="1" placeholder="Например, 500"></label>
+ <button class="btn" id="asb">Выдать звёзды</button>
+ <div class="cap">Premium</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${[1,3,6,12].map(m=>`<button class="btn" data-pm="${m}">${m} мес.</button>`).join('')}</div>
+ <p class="hint">Если у получателя уже есть Premium, срок продлевается.</p>
+ <h3 style="margin-top:20px">Журнал выдач</h3>${log.length?log.map(x=>`<div class="tx"><span>${x.kind=='stars'?'★ '+x.n.toLocaleString('ru'):'Premium · '+x.n+' мес.'}<br><small style="color:var(--mute)">@${esc(x.to)} · ${new Date(x.t).toLocaleString('ru')}</small></span></div>`).join(''):'<p class="hint">Пока пусто.</p>'}`;
+ $('#asb').onclick=()=>{const n=Math.floor(+$('#as').value);if(!(n>=1&&n<=1e9))return toast('Количество от 1 до 1 000 000 000');grant('stars',n)};
+ P.onclick=e=>{const m=e.target.closest('[data-pm]')?.dataset.pm;if(m)grant('prem',+m)}}
+function seenText(o,s,h){if(o)return 'в сети';if(h||!s)return 'был(а) недавно';
+ const d=new Date(s),n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
+ if(s>=t0)return 'был(а) в сети '+d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+ if(s>=t0-864e5)return 'был(а) в сети вчера';
+ return 'был(а) в сети '+d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})}
+const chatStatus=c=>c.id==3?'сообщения для себя':c.u?(c.s!==undefined?seenText(c.o,c.s,c.h):'@'+c.u):'в сети';
+async function setAvatar(image){const r=await api('/api/avatar',{image});if(!r.ok)return toast(r.error||'Не удалось сохранить фото');
+ S.user.a=r.v;save();render();toast(image?'Фото обновлено':'Фото удалено')}
+function pickAvatar(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.append(inp);
+ inp.onchange=()=>{const f=inp.files[0];inp.remove();if(!f)return;if(!f.type.startsWith('image/'))return toast('Нужна картинка');
+  const r=new FileReader();r.onerror=()=>toast('Не удалось прочитать файл');
+  r.onload=()=>{const im=new Image();im.onerror=()=>toast('Не удалось открыть изображение');
+   im.onload=()=>{const W=256,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d'),k=Math.max(W/im.width,W/im.height),w=im.width*k,h=im.height*k;
+    x.fillStyle='#fff';x.fillRect(0,0,W,W);x.drawImage(im,(W-w)/2,(W-h)/2,w,h);setAvatar(c.toDataURL('image/jpeg',.85))};
+   im.src=r.result};r.readAsDataURL(f)};inp.click()}
+async function openProfile(u){
+ if(String(u).toLowerCase()==myU()){tab='profile';cur=null;return render()}
+ const r=await api('/api/user?u='+encodeURIComponent(u));if(!r.ok)return toast(r.error||'Не удалось открыть профиль');
+ const d=document.createElement('div');d.className='modal';document.body.append(d);
+ d.innerHTML=`<div style="text-align:center"><div class="me-av">${av(r.name,r.u.length,r.a,r.u,true)}</div><h3 style="margin:4px 0">${esc(r.name)}</h3>
+ <div class="${r.o?'online':''}" style="font-size:14px;color:var(--mute)">${esc(seenText(r.o,r.s,r.h))}</div>
+ <div style="margin:6px 0;color:var(--mute)">@${esc(r.u)}</div>${r.bio?`<p style="margin:8px 0">${esc(r.bio)}</p>`:''}
+ <div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn" data-w="1">Написать</button><button class="btn" data-g="1">🎁 Подарить</button></div>
+ <button class="btn alt" data-x="1" style="margin-top:10px">Закрыть</button></div>`;
+ d.onclick=e=>{const t=e.target.closest('[data-w],[data-g],[data-x]');if(!t){if(e.target==d)d.remove();return}
+  d.remove();if(t.dataset.w)openUser(r.u);else if(t.dataset.g){const c=ensureChat(r.u,r.name);if(c)giftPicker(c)}}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-pf]');if(!a)return;e.stopPropagation();e.preventDefault();openProfile(a.dataset.pf)},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+async function setUsername(n){const r=await api('/api/username',{username:n});if(!r.ok){toast(r.error||'Не удалось сменить юзернейм');return false}
+ S.user.username=r.username;AUTH.u=r.username;localStorage.setItem('messenger-auth',JSON.stringify(AUTH));save();return true}
+let syncing=false;
+async function sync(){if(!AUTH||syncing)return;syncing=true;let r;try{r=await api('/api/sync?after='+(S.lastSid||0)+'&ev='+(S.lastEv||0)+'&sp='+(S.prefs.seen||'all')+'&p='+encodeURIComponent(S.chats.filter(c=>c.u).slice(0,50).map(c=>c.u).join(',')))}finally{syncing=false}
+ if(!r.ok)return;
+ let ui=S.user.admin!=!!r.me.admin;S.user.admin=!!r.me.admin;if((r.me.a||0)!=(S.user.a||0)){S.user.a=r.me.a||0;ui=true}
+ for(const m of r.msgs){S.lastSid=Math.max(S.lastSid||0,m.id);
+  const mine=m.from.toLowerCase()==myU(),other=mine?m.to:m.from;
+  const c=ensureChat(other,r.names[other.toLowerCase()]);if(!c||c.id==3)continue;
+  const dup=c.msgs.find(x=>x.sid==m.id||(m.cid&&x.cid==m.cid));
+  if(dup){dup.sid=m.id;continue}
+  const o=push(c,{from:mine?'me':'them',text:m.text,reply:m.reply||null,sid:m.id,cid:m.cid,gift:m.gift,qty:m.qty,note:m.note,anon:m.anon});o.t=m.t;ui=true;
+  if(!mine){if(m.items)S.gifts.push(...m.items);
+   if(!(cur==c.id&&tab=='chats')){c.unread=(c.unread||0)+1;notify(c,m.gift?'🎁 Подарок':m.text)}}}
+ for(const e of r.events){S.lastEv=Math.max(S.lastEv||0,e.id);
+  if(e.type=='stars'){tx(e.n,'Админ: выдача звёзд','ev_'+e.id);toast('Вам выдано ★ '+e.n.toLocaleString('ru'))}
+  else{S.user.premiumUntil=Math.max(Date.now(),S.user.premiumUntil||0)+e.n*30*864e5;toast('Вам выдан Premium на '+e.n+' мес.')}
+  ui=true}
+ for(const c of S.chats){if(!c.u)continue;const i=r.pres&&r.pres[c.u.toLowerCase()];if(!i)continue;
+  if(i.n&&c.name!=i.n){c.name=i.n;ui=true}if((i.a||0)!=(c.a||0)){c.a=i.a||0;ui=true}
+  c.s=i.s;c.o=i.o;c.h=i.h;
+  if(c.id==cur&&tab=='chats'){const st=$('#st');if(st){st.textContent=chatStatus(c);st.className=c.o?'online':''}}}
+ if(ui){save();if(tab=='chats'){list();tabbar();if(cur!==null)refreshChat()}else render()}}
+function showAuth(mode){const a=$('#auth'),reg=mode=='reg';a.hidden=false;
+ a.innerHTML=`<div><div style="text-align:center;font-size:44px">💬</div><h2 style="text-align:center;margin:6px 0 16px">${reg?'Регистрация':'Вход'}</h2>
+ ${reg?`<label class="field">Ник<input id="an" maxlength="40" autocomplete="nickname" placeholder="Как вас зовут"></label>`:''}
+ <label class="field">Юзернейм<input id="au" maxlength="33" autocomplete="username" autocapitalize="off" placeholder="@username"></label>
+ <label class="field">Пароль<input id="ap" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Не короче 6 символов':'Пароль'}"></label>
+ <p class="hint" id="ae" style="color:#e5483c;min-height:1.3em"></p>
+ <button class="btn" id="ag" style="width:100%;padding:11px;font-size:15px">${reg?'Создать аккаунт':'Войти'}</button>
+ <p style="text-align:center;margin:12px 0 0"><button id="as2" style="color:var(--acc);font-size:14px">${reg?'Уже есть аккаунт? Войти':'Нет аккаунта? Зарегистрироваться'}</button></p></div>`;
+ const err=t=>{$('#ae').textContent=t};
+ $('#ag').onclick=async()=>{const u=$('#au').value.trim().replace(/^@/,''),pw=$('#ap').value,nick=reg?$('#an').value.trim():'';
+  if(reg){if(!nick)return err('Введите ник');if(!/^[a-zA-Z][a-zA-Z0-9_]{2,31}$/.test(u))return err('Юзернейм: от 3 символов, латиница, цифры и _');if(pw.length<6)return err('Пароль не короче 6 символов')}
+  else if(!u||!pw)return err('Введите юзернейм и пароль');
+  $('#ag').disabled=true;const r=await api(reg?'/api/register':'/api/login',reg?{name:nick,username:u,password:pw}:{username:u,password:pw});$('#ag').disabled=false;
+  if(!r.ok)return err(r.error||'Ошибка');
+  localStorage.setItem('messenger-auth',JSON.stringify({token:r.token,u:r.user.u,name:r.user.name}));location.reload()};
+ $('#as2').onclick=()=>showAuth(reg?'login':'reg');
+ a.onkeydown=e=>{if(e.key=='Enter')$('#ag').click()};
+ setTimeout(()=>{const f=$(reg?'#an':'#au');if(f)f.focus()},50)}
+function setTheme(){S.theme=S.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=S.theme;save()}
+$('#ng').onclick=()=>{tab='newgroup';cur=null;path=[];editing=false;render()};
+$('#q').oninput=()=>{ghSearch($('#q').value);list()};
+$('#tabbar').onclick=e=>{const b=e.target.closest('[data-tb]');if(!b)return;const was=tab;tab=b.dataset.tb;path=[];editing=false;if(!(was=='chats'&&tab=='chats'))cur=null;render()};
+$('#chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){folder=b.dataset.f;list();chips()}};
+if(S.prefs.pin){const t=prompt('Введите код-пароль');if(t!==S.prefs.pin){document.body.innerHTML='<div class="empty" style="height:100%">Неверный код-пароль. Обновите страницу.</div>';throw new Error('locked')}}
+if(!AUTH)showAuth('login');else{sync();setInterval(sync,2500)}
+render();
+</script>
+</body>
+</html>
